@@ -21,13 +21,14 @@ public class CookieSesion {
 
   private final JwtEncoder jwtEncoder;
   private final Duration duracion;
+  private final String sameSite;
 
   public CookieSesion(JwtEncoder jwtEncoder, SesionProperties propiedades) {
     this.jwtEncoder = jwtEncoder;
     this.duracion = propiedades.duracion();
+    this.sameSite = propiedades.sameSite();
   }
 
-  // El sub es el id de la cuenta; la cookie vence junto con el token
   public ResponseCookie crear(Cuenta cuenta) {
     Instant ahora = Instant.now();
     JwtClaimsSet claims =
@@ -47,12 +48,11 @@ public class CookieSesion {
     return cookie("", Duration.ZERO);
   }
 
-  // Strict: el navegador no la manda en peticiones que vienen de otro sitio
-  private static ResponseCookie cookie(String valor, Duration maxAge) {
+  private ResponseCookie cookie(String valor, Duration maxAge) {
     return ResponseCookie.from(NOMBRE, valor)
         .httpOnly(true)
         .secure(true)
-        .sameSite("Strict")
+        .sameSite(sameSite)
         .path("/")
         .maxAge(maxAge)
         .build();
