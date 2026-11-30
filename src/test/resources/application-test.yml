@@ -7,3 +7,4 @@ spring:
 app:
   sesion:
     secreto: "secreto-solo-para-tests-de-al-menos-32-bytes"
+    same-site: "Strict"
