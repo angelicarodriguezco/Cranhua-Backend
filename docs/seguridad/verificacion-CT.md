@@ -10,7 +10,7 @@ Criterios CT-01 a CT-05 y CT-10. Las pruebas automatizadas corren con `./mvnw ve
 | CT-01 | Cada endpoint protegido tiene `@PreAuthorize` en el método o en la clase | `config/BarridoEndpointsTest.tienePreAuthorize` | Ninguno sin `@PreAuthorize` | 53/53 con `@PreAuthorize`, sin excepciones, 2026-11-27 |
 | CT-01 | Un rol que no está en el `@PreAuthorize` no entra | `config/BarridoEndpointsTest.conUnRolQueNoEstaEnPreAuthorizeDa403` | 403 en los 53 endpoints | 53/53 en 403, 2026-11-27 |
 | CT-01 | Reglas de rol, sesión sin roles y cuenta con varios roles | `config/SeguridadPorRolTest` (todos los métodos) | 401 sin sesión, 403 sin el rol, 200 con el rol | En verde, 2026-11-27 |
-| CT-01 | Un endpoint por rol sin cookie y con rol incorrecto | Manual: Postman, carpeta "CT-01 Permisos por rol" | 401 sin cookie, 403 con otro rol | Pendiente de ejecutar |
+| CT-01 | Un endpoint por rol sin cookie y con rol incorrecto | Manual: Postman, carpeta "CT-01 Permisos por rol" | 401 sin cookie, 403 con otro rol | Newman contra backend local: `/api/fincas`, `/api/lotes` y `/api/pedidos` dan 401 sin cookie y 403 con otro rol (6/6). 2026-11-30 |
 
 Los endpoints con `@Valid @RequestBody` validan el body antes de que corra `@PreAuthorize`. Con `{}`, 13 de ellos responden 400 en vez de 403. El barrido les manda un body válido mínimo (`CUERPOS_VALIDOS`) para llegar a la autorización.
 
@@ -39,7 +39,7 @@ Los endpoints con `@Valid @RequestBody` validan el body antes de que corra `@Pre
 | CT-04 | POST real con origen ajeno y sesión válida | `config/CorsConfigTest.postConOrigenAjenoYSesionValidaDa403SinCabecerasCors` | 403 sin `Access-Control-Allow-Origin` | En verde, 2026-11-27 |
 | CT-04 | Preflight con origen ajeno | `config/CorsConfigTest.preflightFromOtherOriginIsRejected` | 403 sin `Access-Control-Allow-Origin` | En verde, 2026-11-27 |
 | CT-04 | GET y POST desde `http://localhost:4200` | `config/CorsConfigTest.getDesdeAngularConSesionPermiteOrigenYCredenciales` y `postDesdeAngularConSesionPermiteOrigenYCredenciales` | `Access-Control-Allow-Origin` igual al origen y `Access-Control-Allow-Credentials: true` | En verde, 2026-11-27 |
-| CT-04 | Request con header `Origin` ajeno contra el backend corriendo | Manual: Postman, carpeta "CT-04 CORS" | 403 sin `Access-Control-Allow-Origin` | Pendiente de ejecutar |
+| CT-04 | Request con header `Origin` ajeno contra el backend corriendo | Manual: Postman, carpeta "CT-04 CORS" | 403 sin `Access-Control-Allow-Origin` | Newman contra backend local: `GET /api/cuenta` con `Origin: http://evil.example` y sesión válida da 403 sin `Access-Control-Allow-Origin`. 2026-11-30 |
 
 ## CT-05 Evadir el frontend
 
@@ -57,7 +57,7 @@ Los endpoints con `@Valid @RequestBody` validan el body antes de que corra `@Pre
 | CT-05 | Editar una finca ajena | `finca/FincaControllerTest.soloUnDuenoPuedeEditarLaFinca` | 403 | En verde, 2026-11-27 |
 | CT-05 | Editar o eliminar una cosecha ajena | `finca/CosechaEdicionControllerTest.editarOEliminarCosechaAjenaDa403` | 403 | En verde, 2026-11-27 |
 | CT-05 | Solicitar la propia cosecha | `solicitud/SolicitudControllerTest.noSePuedeSolicitarLaPropiaCosechaNiSinRolTostador` | 403 | En verde, 2026-11-27 |
-| CT-05 | Los tres casos contra el backend corriendo: traslape, cantidad de más y código repetido | Manual: Postman, carpeta "CT-05 Evadir el frontend" | 409, 400, mismo código y 404 | Pendiente de ejecutar |
+| CT-05 | Los tres casos contra el backend corriendo: traslape, cantidad de más y código repetido | Manual: Postman, carpeta "CT-05 Evadir el frontend" | 409, 400, mismo código y 404 | Newman contra backend local: traslape 409, cantidad de más 400, activar dos veces devuelve el mismo código (200 y 200) y código inexistente en el menú 404. 2026-11-30 |
 
 ## CT-10 Credenciales
 

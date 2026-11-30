@@ -1,8 +1,11 @@
 {
   "info": {
     "name": "Cranhua - Seguridad (CP3-120)",
-    "description": "Casos manuales de docs/seguridad/verificacion-CT.md. Llenar las variables con cuentas de prueba locales, nunca con datos reales. Correr primero la carpeta Sesiones: guarda cada cookie en una variable y los demás pedidos la mandan en el header Cookie. Para los casos sin sesión, desactivar el cookie jar de Postman o borrar las cookies de localhost.",
+    "description": "Casos manuales de docs/seguridad/verificacion-CT.md. Llenar las variables con cuentas de prueba locales, nunca con datos reales. Correr primero la carpeta Sesiones: guarda cada cookie en una variable y los demás pedidos la mandan en el header Cookie. El cookie jar está desactivado en la colección (disableCookies) para que los casos sin sesión no reciban la cookie del último inicio de sesión.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "protocolProfileBehavior": {
+    "disableCookies": true
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
