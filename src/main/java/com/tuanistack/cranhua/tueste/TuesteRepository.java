@@ -13,7 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface TuesteRepository extends JpaRepository<Tueste, UUID> {
 
-  List<Tueste> findByLoteIdOrderByFechaTuesteDesc(UUID loteId);
+  List<Tueste> findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(UUID loteId);
 
   @Query(
       """
@@ -25,6 +25,7 @@ public interface TuesteRepository extends JpaRepository<Tueste, UUID> {
       join NegocioTueste n on n.cuenta = s.tostador
       where n.eliminado = false
         and f.eliminada = false
+        and t.retirado = false
         and l.estadoTrazabilidad = com.tuanistack.cranhua.lote.EstadoTrazabilidad.ACTIVO
         and t.pesoTostadoKg - coalesce(
           (select sum(p.cantidadKg) from Pedido p
@@ -48,6 +49,7 @@ public interface TuesteRepository extends JpaRepository<Tueste, UUID> {
       select coalesce(sum(t.pesoVerdeKg), 0)
       from Tueste t
       where t.lote.id = :loteId
+        and t.retirado = false
         and (:tuesteId is null or t.id <> :tuesteId)
       """)
   BigDecimal sumPesoVerdeKgByLoteIdExcluding(

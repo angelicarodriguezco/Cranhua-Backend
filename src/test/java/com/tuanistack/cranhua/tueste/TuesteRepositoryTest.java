@@ -80,7 +80,7 @@ class TuesteRepositoryTest {
             tueste(NivelTueste.OSCURO, "40.00", LocalDate.of(2026, 3, 8)));
     entityManager.clear();
 
-    assertThat(tuesteRepository.findByLoteIdOrderByFechaTuesteDesc(lote.getId()))
+    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId()))
         .extracting(Tueste::getId)
         .containsExactly(segundo.getId(), primero.getId());
 

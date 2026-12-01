@@ -132,4 +132,12 @@ public class Tueste {
   public Instant getCreadoEn() {
     return creadoEn;
   }
+
+  public boolean isRetirado() {
+    return retirado;
+  }
+
+  public void retirar() {
+    this.retirado = true;
+  }
 }

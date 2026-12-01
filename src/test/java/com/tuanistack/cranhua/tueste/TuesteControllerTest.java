@@ -3,6 +3,7 @@ package com.tuanistack.cranhua.tueste;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -158,7 +159,8 @@ class TuesteControllerTest {
         .andExpect(jsonPath("$.fechaTueste").value("2026-03-01"))
         .andExpect(jsonPath("$.notas").value("Primer tueste"));
 
-    assertThat(tuesteRepository.findByLoteIdOrderByFechaTuesteDesc(lote.getId())).hasSize(1);
+    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId()))
+        .hasSize(1);
     assertThat(loteRepository.findById(lote.getId()).orElseThrow().getEstadoTrazabilidad())
         .isEqualTo(EstadoTrazabilidad.ACTIVO);
   }
@@ -175,7 +177,8 @@ class TuesteControllerTest {
             jsonPath("$.errores.pesoVerdeKg")
                 .value("El peso verde supera los kg disponibles del lote."));
 
-    assertThat(tuesteRepository.findByLoteIdOrderByFechaTuesteDesc(lote.getId())).hasSize(2);
+    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId()))
+        .hasSize(2);
   }
 
   @Test
@@ -349,5 +352,47 @@ class TuesteControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"notas\":\"Sin sesión\"}"))
         .andExpect(status().isUnauthorized());
+  }
+
+  private ResultActions eliminar(Cuenta cuenta, UUID tuesteId) throws Exception {
+    return mockMvc.perform(delete("/api/tuestes/{id}", tuesteId).cookie(sesion(cuenta)));
+  }
+
+  @Test
+  void eliminaElTuesteYDejaDeListarloEnElLote() throws Exception {
+    Lote lote = lote(mario, "60.00", "CRH-2026-0108");
+    Tueste tueste = tueste(lote, NivelTueste.MEDIO, "40.00", "34.00", LocalDate.of(2026, 3, 1));
+
+    eliminar(mario, tueste.getId()).andExpect(status().isNoContent());
+
+    assertThat(tuesteRepository.findById(tueste.getId()).orElseThrow().isRetirado()).isTrue();
+    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId()))
+        .isEmpty();
+  }
+
+  @Test
+  void eliminarConPedidosDeCafeteriasDa409() throws Exception {
+    Lote lote = lote(mario, "60.00", "CRH-2026-0109");
+    Tueste tueste = tueste(lote, NivelTueste.MEDIO, "40.00", "34.00", LocalDate.of(2026, 3, 1));
+    when(kgPedidosTueste.total(tueste.getId())).thenReturn(new BigDecimal("10.00"));
+
+    eliminar(mario, tueste.getId())
+        .andExpect(status().isConflict())
+        .andExpect(
+            jsonPath("$.mensaje")
+                .value("No se puede eliminar un tueste con pedidos de cafeterías."));
+
+    assertThat(tuesteRepository.findById(tueste.getId()).orElseThrow().isRetirado()).isFalse();
+  }
+
+  @Test
+  void eliminarUnTuesteAjenoDa403() throws Exception {
+    Cuenta ana = cuenta("Ana Vargas", "ana@ejemplo.cr", Rol.TOSTADOR);
+    Lote lote = lote(mario, "60.00", "CRH-2026-0115");
+    Tueste tueste = tueste(lote, NivelTueste.CLARO, "40.00", "34.00", LocalDate.of(2026, 3, 1));
+
+    eliminar(ana, tueste.getId())
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.mensaje").value("Este lote no es tuyo."));
   }
 }
