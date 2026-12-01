@@ -35,7 +35,9 @@ public class TuesteService {
   @Transactional(readOnly = true)
   public List<TuesteResponse> listarPorLote(UUID loteId, UUID tostadorId) {
     Lote lote = loteDelTostador(loteId, tostadorId);
-    return tuesteRepository.findByLoteIdOrderByFechaTuesteDesc(lote.getId()).stream()
+    return tuesteRepository
+        .findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId())
+        .stream()
         .map(TuesteResponse::de)
         .toList();
   }
@@ -61,15 +63,11 @@ public class TuesteService {
   @Transactional
   public TuesteResponse actualizar(
       UUID tuesteId, ActualizarTuesteRequest request, UUID tostadorId) {
-    Tueste tueste =
-        tuesteRepository
-            .findById(tuesteId)
-            .orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontramos ese tueste."));
-    Lote lote = tueste.getLote();
-    if (!lote.getSolicitud().getTostador().getId().equals(tostadorId)) {
-      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Este lote no es tuyo.");
+    Tueste tueste = tuestePropio(tuesteId, tostadorId);
+    if (tueste.isRetirado()) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontramos ese tueste.");
     }
+    Lote lote = tueste.getLote();
 
     BigDecimal pesoVerde =
         Optional.ofNullable(request.pesoVerdeKg()).orElse(tueste.getPesoVerdeKg());
@@ -92,6 +90,35 @@ public class TuesteService {
     Optional.ofNullable(request.notas()).ifPresent(tueste::setNotas);
 
     return TuesteResponse.de(tuesteRepository.saveAndFlush(tueste));
+  }
+
+  @Transactional
+  public void eliminar(UUID tuesteId, UUID tostadorId) {
+    Tueste tueste = tuestePropio(tuesteId, tostadorId);
+    if (tueste.isRetirado()) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontramos ese tueste.");
+    }
+
+    BigDecimal kgPedidos = kgPedidosTueste.total(tueste.getId());
+    if (kgPedidos.compareTo(BigDecimal.ZERO) > 0) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "No se puede eliminar un tueste con pedidos de cafeterías.");
+    }
+
+    tueste.retirar();
+    tuesteRepository.saveAndFlush(tueste);
+  }
+
+  private Tueste tuestePropio(UUID tuesteId, UUID tostadorId) {
+    Tueste tueste =
+        tuesteRepository
+            .findById(tuesteId)
+            .orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontramos ese tueste."));
+    if (!tueste.getLote().getSolicitud().getTostador().getId().equals(tostadorId)) {
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Este lote no es tuyo.");
+    }
+    return tueste;
   }
 
   private Lote loteDelTostador(UUID loteId, UUID tostadorId) {

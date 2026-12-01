@@ -59,7 +59,7 @@ public class TrazabilidadPublicaService {
         finca(cosecha.getFinca()),
         cosecha(cosecha),
         tostador(lote.getSolicitud().getTostador()),
-        tuesteRepository.findByLoteIdOrderByFechaTuesteDesc(lote.getId()).stream()
+        tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId()).stream()
             .map(t -> new TuesteLote(t.getNivel(), t.getFechaTueste()))
             .toList(),
         cafeteriaRepository.vendenLote(lote.getCodigo()).stream()
