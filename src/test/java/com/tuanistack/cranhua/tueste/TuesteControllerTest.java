@@ -159,7 +159,8 @@ class TuesteControllerTest {
         .andExpect(jsonPath("$.fechaTueste").value("2026-03-01"))
         .andExpect(jsonPath("$.notas").value("Primer tueste"));
 
-    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId())).hasSize(1);
+    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId()))
+        .hasSize(1);
     assertThat(loteRepository.findById(lote.getId()).orElseThrow().getEstadoTrazabilidad())
         .isEqualTo(EstadoTrazabilidad.ACTIVO);
   }
@@ -176,7 +177,8 @@ class TuesteControllerTest {
             jsonPath("$.errores.pesoVerdeKg")
                 .value("El peso verde supera los kg disponibles del lote."));
 
-    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId())).hasSize(2);
+    assertThat(tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId()))
+        .hasSize(2);
   }
 
   @Test

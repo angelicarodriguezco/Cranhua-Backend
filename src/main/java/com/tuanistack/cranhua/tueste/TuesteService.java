@@ -35,7 +35,8 @@ public class TuesteService {
   @Transactional(readOnly = true)
   public List<TuesteResponse> listarPorLote(UUID loteId, UUID tostadorId) {
     Lote lote = loteDelTostador(loteId, tostadorId);
-    return tuesteRepository.findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId())
+    return tuesteRepository
+        .findByLoteIdAndRetiradoFalseOrderByFechaTuesteDesc(lote.getId())
         .stream()
         .map(TuesteResponse::de)
         .toList();
@@ -112,8 +113,8 @@ public class TuesteService {
     Tueste tueste =
         tuesteRepository
             .findById(tuesteId)
-            .orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontramos ese tueste."));
+            .orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "No encontramos ese tueste."));
     if (!tueste.getLote().getSolicitud().getTostador().getId().equals(tostadorId)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Este lote no es tuyo.");
     }
